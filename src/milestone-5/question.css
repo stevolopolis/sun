@@ -150,3 +150,32 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--sun-accent); o
 
 
 .chart-dialog .sun-chart-title, .chart-dialog .sun-chart-subtitle, .chart-dialog .sun-chart-legend { min-height: 0; }
+
+/* "What to look for" cards in the top right of a subplot. The header keeps a
+   fixed three-line height so the plots stay aligned across a row. */
+.pair-subplot-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  margin-bottom: 8px;
+}
+.pair-subplot-header > :first-child { flex: none; white-space: nowrap; }
+.pair-note {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #e5e7eb;
+  color: #4b5563;
+  font: 600 11px/1.35 var(--sans-serif);
+  text-align: right;
+}
+.pair-note-highlight { background: #fde047; color: #3f3100; }
+.pair-subplot-highlight { outline: 1.5px solid #facc15; }
+/* Compact subplots: less padding between each plot and its card. */
+.pair-compact .pair-subplot { padding: 6px 4px 2px; }
+.pair-compact .pair-subplot-header { padding: 0 4px; margin-bottom: 4px; }
+.pair-compact .sun-chart-legend { padding: 0 4px; }
+#observablehq-main .question-chart:has(.pair-compact) { padding: 0.5rem; }
+/* A subset view has fewer, wider subplots, so let them grow past the preview height. */
+.pair-overview.pair-subset .pair-subplot svg[viewBox] { max-height: none; }

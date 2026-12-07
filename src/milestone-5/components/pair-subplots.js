@@ -7,15 +7,24 @@ export function pairSubplots(
   width,
   selection,
   render,
-  { xLabel = "", yLabel = "", sharedLegend = [] } = {},
+  { xLabel = "", yLabel = "", sharedLegend = [], notes = {}, compact = false, subsets = {} } = {},
 ) {
-  const allPairs = selection === "All pairs";
-  const names = allPairs ? pairs : [selection];
+  // subsets: { [selection label]: [pair names] } shows only those pairs, laid out
+  // like the "All pairs" grid (shared heading, legend and axis labels).
+  const subset = subsets[selection];
+  const allPairs = selection === "All pairs" || Boolean(subset);
+  const names = subset ?? (allPairs ? pairs : [selection]);
   const axisSpace = allPairs && yLabel ? 32 : 0;
   const gridWidth = width - axisSpace;
-  const columns = names.length > 1 && width >= 760 ? 3 : width >= 560 && names.length > 1 ? 2 : 1;
-  const panelWidth = Math.floor((gridWidth - (columns - 1) * 16) / columns);
+  const columns = Math.min(
+    names.length,
+    names.length > 1 && width >= 760 ? 3 : width >= 560 && names.length > 1 ? 2 : 1,
+  );
   const root = d3.create("div").attr("class", allPairs ? "pair-comparison pair-overview" : "pair-comparison");
+  // compact trims the padding around each subplot so the plots draw larger.
+  root.classed("pair-compact", compact).classed("pair-subset", Boolean(subset));
+  const gap = compact ? 8 : 16;
+  const panelWidth = Math.floor((gridWidth - (columns - 1) * gap) / columns);
   const layout = root
     .append("div")
     .style("display", "grid")
@@ -27,7 +36,7 @@ export function pairSubplots(
     .attr("class", "pair-subplots")
     .style("display", "grid")
     .style("grid-template-columns", `repeat(${columns}, minmax(0, 1fr))`)
-    .style("gap", "16px");
+    .style("gap", `${gap}px`);
   for (const [index, name] of names.entries()) {
     const panel = grid
       .append("section")
@@ -36,11 +45,18 @@ export function pairSubplots(
       .style("--zoom-x", index % columns === 0 ? "left" : index % columns === columns - 1 ? "right" : "center")
       .style("--zoom-y", index >= columns ? "bottom" : "top")
       .style("min-width", "0");
-    panel
-      .append("div")
-      .style("font", "700 14px var(--sans-serif)")
-      .style("margin-bottom", "12px")
-      .text(name);
+    // notes: { [pair name]: { text, highlight } } puts a "what to look for"
+    // card in the panel's top right; highlight also tints the panel.
+    const note = notes[name];
+    panel.classed("pair-subplot-highlight", Boolean(note?.highlight));
+    const header = panel.append("div").attr("class", "pair-subplot-header");
+    header.append("div").style("font", "700 14px var(--sans-serif)").text(name);
+    if (note) {
+      header
+        .append("div")
+        .attr("class", note.highlight ? "pair-note pair-note-highlight" : "pair-note")
+        .text(note.text);
+    }
     const chart = render(allPairs ? Math.max(panelWidth - 24, 640) : panelWidth - 24, name);
     if (allPairs) {
       const heading = chart.querySelector(".sun-chart-heading");
